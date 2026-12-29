@@ -505,7 +505,6 @@ export default function Home() {
       {step === "intro" && (
         <section className="stage introStage" aria-labelledby="intro-title">
           <div className="introCopy">
-            <p className="eyebrow">Dentle.org</p>
             <h1 id="intro-title">Guess the dental diagnosis.</h1>
             <p>One case. Six tries. Each miss reveals a better clue.</p>
           </div>
