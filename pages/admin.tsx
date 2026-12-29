@@ -145,9 +145,32 @@ type Metrics = {
 
 type AdminAction = "login" | "refresh" | "publish" | "generate" | "publisher" | "copy" | "moderation" | null;
 
-function maxValue(values: number[]) {
-  return Math.max(1, ...values);
+function GrowthChart({days}:{days:NonNullable<Metrics["daily"]>}) {
+  const options = ["views","users","guesses","solves"] as const;
+  const [metric,setMetric] = useState<typeof options[number]>("views");
+  const peak = Math.max(1,...days.map(day=>day[metric]));
+  const labels = {views:"Views",users:"Users",guesses:"Guesses",solves:"Solves"};
+  return <article className="adminPanel growthChart">
+    <div className="cap"><h2>Daily activity</h2><span>Last 7 days · UTC</span></div>
+    <div className="growthSwitch" role="group" aria-label="Chart metric">
+      {options.map(key=><button type="button" key={key} aria-pressed={metric===key} onClick={()=>setMetric(key)}>{labels[key]}</button>)}
+    </div>
+    {days.length ? <div className="growthBars" role="list" aria-label={labels[metric]+" per day"}>
+      {days.map(day=>{
+        const date = new Date(day.day+"T00:00:00Z");
+        const weekday = date.toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"});
+        const value = day[metric];
+        return <div key={day.day} role="listitem" className="growthDay" title={day.day+" · "+value+" "+metric}>
+          <div className="growthScale">
+            <div className="growthFill" style={{height:(100*value/peak)+"%"}}><strong>{value}</strong></div>
+          </div>
+          <time dateTime={day.day}>{weekday}<small>{date.getUTCMonth()+1}/{date.getUTCDate()}</small></time>
+        </div>;
+      })}
+    </div> : <p>No activity data available.</p>}
+  </article>;
 }
+
 
 function ToothIcon() {
   return (
@@ -283,8 +306,6 @@ export default function Admin() {
   const [message, setMessage] = useState("");
   const [publishDate, setPublishDate] = useState(() => new Date().toISOString().slice(0, 10));
 
-  const dailyMax = useMemo(() => maxValue((metrics?.daily || []).flatMap((day) => [day.views, day.users, day.guesses, day.solves])), [metrics]);
-  const boardMax = useMemo(() => maxValue((metrics?.boards || []).map((board) => board.starts)), [metrics]);
   const todayCase = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
     return (metrics?.dailyCases || []).find((day) => day.publish_date === today) || null;
@@ -516,53 +537,19 @@ export default function Admin() {
             {section==="Overview" && <Overview m={metrics} go={go} />}
             {section==="Growth" && <>
             {metrics.growth ? <GrowthPanel data={metrics.growth} /> : <p>Growth metrics unavailable. Refresh to retry.</p>}
-            <section className="adminGrid">
-              <article className="adminPanel widePanel">
-                <div className="panelHeader">
-                  <h2>Last 7 days</h2>
-                  <button className={`ghostAction compact actionFeedback${activeAction === "refresh" ? " isLoading" : ""}`} type="button" onClick={() => loadMetrics(adminKey, { announce: true, action: "refresh" })} disabled={loading}>
-                    {activeAction === "refresh" ? "Refreshing" : "Refresh"}
-                  </button>
-                </div>
-                <div className="dailyChart">
-                  {(metrics.daily || []).map((day) => (
-                    <div className="dayBars" key={day.day}>
-                      <div className="barTrack">
-                        <span style={{ height: `${(day.views / dailyMax) * 100}%` }}><b>{day.views}</b></span>
-                      </div>
-                      <div className="barTrack users">
-                        <span style={{ height: `${(day.users / dailyMax) * 100}%` }}><b>{day.users}</b></span>
-                      </div>
-                      <div className="barTrack guesses">
-                        <span style={{ height: `${(day.guesses / dailyMax) * 100}%` }}>
-                          {day.guesses > 0 && <b>{day.guesses}</b>}
-                        </span>
-                      </div>
-                      <div className="barTrack solves">
-                        <span style={{ height: `${(day.solves / dailyMax) * 100}%` }}><b>{day.solves}</b></span>
-                      </div>
-                      <small>{day.day.slice(5)}</small>
-                    </div>
-                  ))}
-                </div>
-                <div className="chartLegend">
-                  <span><i /> views</span>
-                  <span><i /> users</span>
-                  <span><i /> guesses</span>
-                  <span><i /> solves</span>
-                </div>
-              </article>
+            <section className="adminGrid growthLayout">
+              <GrowthChart days={metrics.daily || []} />
 
               <article className="adminPanel">
-                <h2>Board performance</h2>
+                <h2>Board performance · 7 days</h2>
                 <div className="boardBars">
                   {(metrics.boards || []).map((board) => (
                     <div key={board.board}>
                       <div>
                         <strong>{board.board}</strong>
-                        <span>{board.solveRate}% solved</span>
+                        <span>{board.solves + board.fails ? board.solveRate + "% solved" : "No finishes"}</span>
                       </div>
-                      <i style={{ width: `${(board.starts / boardMax) * 100}%` }} />
+                      <div className="solveTrack"><i style={{width: board.solveRate+"%"}} /></div>
                       <small>{board.starts} starts / {board.guesses} guesses / {board.fails} fails / {board.averageSolveAttempts || "-"} avg tries</small>
                     </div>
                   ))}
@@ -890,9 +877,9 @@ export default function Admin() {
             {section==="Subscribers" && (
               <article className="adminPanel">
                 <div className="panelHeader">
-                  <h2>Latest subscribers</h2>
+                  <h2>Subscribers ({metrics.totals.subscribers})</h2>
                   <button className="ghostAction compact actionFeedback" type="button" onClick={copySubscriberEmails} disabled={!subscriberEmails}>
-                    {activeAction === "copy" ? "Copied" : "Copy recent emails"}
+                    {activeAction === "copy" ? "Copied" : "Copy all emails"}
                   </button>
                 </div>
                 {(metrics.latestSubscribers || []).length ? (

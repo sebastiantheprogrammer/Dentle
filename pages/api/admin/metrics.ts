@@ -68,6 +68,18 @@ function nestedValue(event: DentleEvent, group: "location" | "device", key: stri
   return values && typeof values === "object" ? (values as Record<string, unknown>)[key] : undefined;
 }
 
+async function loadSubscribers() {
+  const rows: Subscriber[] = [];
+  const size = 500;
+  for (;;) {
+    const page = await supabaseRest<Subscriber[]>(
+      "dentle_subscribers?select=id,created_at,email&order=created_at.desc,id.desc&limit=" + size + "&offset=" + rows.length
+    );
+    rows.push(...page);
+    if (page.length < size) return rows;
+  }
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!isAdminKeyValid(req.headers["x-admin-key"] as string | undefined)) {
     res.status(401).json({ error: "Admin password required." });
@@ -89,7 +101,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       supabaseRest<DentleEvent[]>(
         `dentle_events?select=id,created_at,visitor_id,event_type,board_id,board_mode,board_category,is_correct,attempt_number,metadata&created_at=gte.${encodeURIComponent(since.toISOString())}&order=created_at.asc&limit=5000`
       ),
-      supabaseRest<Subscriber[]>("dentle_subscribers?select=id,created_at,email&order=created_at.desc&limit=500"),
+      loadSubscribers(),
       supabaseRest<DailyCaseRecord[]>("dentle_daily_cases?select=id,publish_date,source,status,cases,created_at,updated_at&order=publish_date.desc&limit=14")
     ]);
 

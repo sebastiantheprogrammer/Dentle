@@ -1332,192 +1332,29 @@ p {
   line-height: 1.5;
 }
 
-.dailyChart {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
-  min-height: 240px;
-  padding-top: 34px;
-}
-
-.dayBars {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: 1fr auto;
-  gap: 4px;
-  align-items: end;
-}
-
-.dayBars small {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-weight: 900;
-  text-align: center;
-}
-
-.barTrack {
-  position: relative;
-  height: 200px;
-  overflow: visible;
-  border-radius: 7px;
-  background: #edf3f0;
-}
-
-.barTrack span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  min-height: 2px;
-  border-radius: 7px;
-  background: var(--teal);
-}
-
-.barTrack b {
-  display: none;
-}
-
-.barTrack.guesses span {
-  background: var(--gold);
-}
-
-.barTrack.guesses b {
-  position: absolute;
-  top: -25px;
-  left: 50%;
-  display: block;
-  min-width: 28px;
-  padding: 3px 6px 4px;
-  transform: translateX(-50%);
-  border: 1px solid rgba(145, 120, 49, 0.28);
-  border-radius: 999px;
-  background: #fffefa;
-  color: #806717;
-  font-size: 0.76rem;
-  font-weight: 950;
-  line-height: 1;
-  text-align: center;
-  box-shadow: 0 8px 18px rgba(16, 33, 31, 0.08);
-}
-
-.barTrack.users span {
-  background: var(--dark);
-}
-
-.barTrack.solves span {
-  background: var(--coral);
-}
-
-.chartLegend {
-  display: flex;
-  gap: 12px;
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 900;
-}
-
-.chartLegend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.chartLegend i {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  background: var(--teal);
-}
-
-.chartLegend span:nth-child(2) i {
-  background: var(--dark);
-}
-
-.chartLegend span:nth-child(3) i {
-  background: var(--gold);
-}
-
-.chartLegend span:nth-child(4) i {
-  background: var(--coral);
-}
-
-@media (min-width: 981px) {
-  .adminGrid:has(.widePanel) {
-    grid-template-columns: minmax(0, 1.75fr) minmax(280px, 0.65fr);
-  }
-
-  .widePanel {
-    display: grid;
-    grid-template-rows: auto minmax(380px, 1fr) auto;
-    min-height: 500px;
-  }
-
-  .dailyChart {
-    position: relative;
-    min-height: 380px;
-    gap: 16px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background:
-      repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent calc(25% - 1px),
-        #dfe7e3 25%
-      ),
-      #fbfdfc;
-    padding: 24px 20px 12px;
-  }
-
-  .dayBars {
-    gap: 7px;
-  }
-
-  .barTrack {
-    height: 330px;
-    border-radius: 6px 6px 3px 3px;
-    background: rgba(221, 229, 225, 0.6);
-  }
-
-  .barTrack span {
-    border-radius: 5px 5px 2px 2px;
-    animation: chartBarGrow 420ms ease-out both;
-  }
-
-  .barTrack b {
-    position: absolute;
-    top: -24px;
-    left: 50%;
-    display: block;
-    color: var(--muted);
-    font-size: 0.82rem;
-    font-weight: 400;
-    transform: translateX(-50%);
-  }
-
-  .dayBars small {
-    padding-top: 6px;
-    font-size: 0.95rem;
-  }
-
-  .chartLegend {
-    justify-content: center;
-    margin-top: 16px;
-    font-size: 1rem;
-  }
-
-  @keyframes chartBarGrow {
-    from {
-      transform: scaleY(0);
-      transform-origin: bottom;
-    }
-    to {
-      transform: scaleY(1);
-      transform-origin: bottom;
-    }
-  }
-}
+ .console .growthLayout{grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);align-items:start}
+.growthChart .cap{flex-wrap:wrap;margin-bottom:18px}
+.console .growthChart h2{margin:0}
+.growthChart .cap span,.growthDay time{color:var(--muted);font-size:12px}
+.growthSwitch{display:grid;grid-template-columns:repeat(4,1fr);padding:4px;background:#121315;border:1px solid var(--line);border-radius:9px}
+.growthSwitch button{background:transparent;border:0;color:#b2b7c0;font-size:13px;padding:8px 0;border-radius:6px}
+.growthSwitch button:hover{color:white}
+.growthSwitch button[aria-pressed=true]{background:#2a4031;color:var(--green);font-weight:600}
+.growthBars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:38px 0 0}
+.growthScale{display:flex;align-items:flex-end;justify-content:center;height:clamp(150px,22vh,245px);background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 25%);border-bottom:1px solid #505357}
+.growthFill{position:relative;width:min(48%,44px);border-radius:5px 5px 0 0;background:linear-gradient(#9be998,#529f70)}
+.growthDay:hover .growthFill{background:#b3ffad}
+.growthFill strong{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);color:#e3e7e5;font-size:13px;font-weight:550}
+.growthDay time,.growthDay small{display:block;text-align:center}
+.growthDay time{margin-top:10px;color:#e4e7eb}
+.growthDay small{font-size:11px;color:var(--muted);margin-top:2px}
+.console .solveTrack{background:#35373c;border-radius:99px;height:6px}
+.console .solveTrack i{height:6px;min-width:0}
+.console .boardBars :is(small,span){font-weight:400}
+.console .subscriberList strong{min-width:0;overflow-wrap:anywhere;font-weight:500}
+.console .subscriberList span{flex-shrink:0;font-weight:400}
+@media(max-width:980px){.console .growthLayout{grid-template-columns:1fr}}
+@media(max-width:480px){.growthSwitch button,.growthFill strong{font-size:12px}.console .subscriberList>div{align-items:flex-start;flex-direction:column;gap:3px}}
 
 .boardBars {
   display: grid;
@@ -2015,13 +1852,9 @@ p {
     padding: 13px;
   }
 
-  .dailyChart {
-    min-height: 180px;
-  }
 
-  .barTrack {
-    height: 145px;
-  }
+
+
 }
 
 .resultTools { margin: 18px 0; border-block: 1px solid var(--line); padding: 16px 0; overflow-wrap: anywhere; }
@@ -2126,8 +1959,8 @@ body:has(.console) .siteFooter{display:none}
 .console .adminPanel :is(a,.correct,.cloudInsightGrid strong){color:var(--green)}
 .console .adminPanel .miss{color:#ffa68c}
 .console .cloudInsightGrid span,.console .cloudPlayerList>div{border-color:var(--line)}
-.console .barTrack{background:#303339}
-.console .barTrack b{background:#202226;color:white}
+
+
 .console .adminPanel,.console .adminGrid>*{min-width:0;overflow-wrap:anywhere}
 .console .adminGrid,.console .metricGrid{gap:12px}
 .console .adminActions,.console .panelHeader{flex-wrap:wrap}

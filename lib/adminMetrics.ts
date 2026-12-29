@@ -125,7 +125,7 @@ export function buildMetrics(events: DentleEvent[], subscribers: Subscriber[], d
         guess: typeof event.metadata?.guess_text === "string" ? event.metadata.guess_text : "",
         player: event.visitor_id ? `Player ${event.visitor_id.slice(0, 8)}` : "Unknown player"
       })),
-    latestSubscribers: subscribers.slice(0, 12),
+    latestSubscribers: subscribers,
     dailyCases
   };
 }
