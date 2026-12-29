@@ -195,7 +195,7 @@ function WeekWheel({days}:{days:NonNullable<Metrics["daily"]>}) {
         return <g key={day.day} tabIndex={0} role="button" aria-label={day.day+" "+values[i]+" "+series}
           onMouseEnter={()=>select(i)} onMouseLeave={()=>select(null)} onFocus={()=>select(i)} onBlur={()=>select(null)}
           onClick={()=>select(i)} onKeyDown={ev=>{if(ev.key==="Enter"||ev.key===" ")select(i)}}>
-          <title>{day.day} · {values[i]} {series}</title>
+          <title>{day.day + " · " + values[i] + " " + series}</title>
           <line x1="192" y1="174" x2={x2} y2={y2} stroke="#484b4d"/>
           <path d={"M"+point(b,34)+" L"+point(b,130)+" A130 130 0 0 1 "+point(e,130)+" L"+point(e,34)+" A34 34 0 0 0 "+point(b,34)+"Z"} fill="#9bea9b" opacity=".055"/>
           {values[i]>0 && <path d={"M"+point(b,34)+" L"+point(b,radius)+" A"+radius+" "+radius+" 0 0 1 "+point(e,radius)+" L"+point(e,34)+" A34 34 0 0 0 "+point(b,34)+"Z"} fill="#99ec99" opacity={focus===i?1:focus!==null ? .36 : .57+.4*values[i]/max}/>}
@@ -249,7 +249,7 @@ function Overview({m,go}:{m: Metrics;go:(s:Section)=>void}) {
       <WeekWheel days={m.daily||[]}/>
       <section className="box">
         <div className="cap"><h2>Repeat play</h2><span>30 days</span></div>
-        {g && <div className="miniStats">{[["Cases finished",g.games],["Played again",pct(g.multi,g.players)],["Multiple days",pct(g.returning,g.players)]].map(([name,value])=><div key={name}><span>{name}</span><strong>{value}</strong></div>)}</div>}
+        {g && <div className="miniStats">{[["Cases finished",g.games],["2+ cases",pct(g.multi,g.players)],["Multiple days",pct(g.returning,g.players)]].map(([name,value])=><div key={name}><span>{name}</span><strong>{value}</strong></div>)}</div>}
       </section>
     </div>
     <div className="deskCol">
@@ -467,7 +467,7 @@ export default function Admin() {
   return (
     <>
       <Head>
-        <title>{section} · Dentle Admin</title>
+        <title>{section + " · Dentle Admin"}</title>
         <meta name="robots" content="noindex,nofollow" />
       </Head>
       <main className={metrics?.connected?"console access":"console locked"}>
@@ -481,7 +481,7 @@ export default function Admin() {
           {metrics?.connected && <>
             <div className="findTool" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node)) setQuery("");}}>
               <Glyph n={10}/><input aria-label="Search dashboard" placeholder="Search dashboard" value={query} onChange={ev=>setQuery(ev.target.value)} onKeyDown={ev=>{if(ev.key==="Escape")setQuery(""); if(ev.key==="Enter" && matches.length)go(matches[0][0]);}}/>
-              {query.trim() && <div>{matches.map(([s,label])=><button key={label} onClick={()=>go(s)}>{s} · {label}</button>)}{!matches.length && <p>No matching sections</p>}</div>}
+              {query.trim() && <div>{matches.map(([s,label])=><button key={label} onMouseDown={ev=>ev.preventDefault()} onClick={()=>go(s)}>{s} · {label}</button>)}{!matches.length && <p>No matching sections</p>}</div>}
             </div>
             <button className="tool" title="Refresh dashboard" aria-label="Refresh dashboard" disabled={loading} onClick={()=>loadMetrics(adminKey,{announce:true,action:"refresh"})}><Glyph n={7}/></button>
           </>}
