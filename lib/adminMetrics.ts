@@ -90,7 +90,7 @@ export function buildMetrics(events: DentleEvent[], subscribers: Subscriber[], d
       solves: todaySolves,
       fails: todayFails,
       subscriptions: todaySubscriptions,
-      solveRate: todayStarts ? Math.round((todaySolves / todayStarts) * 100) : 0
+      solveRate: (todaySolves + todayFails) ? Math.round((todaySolves / (todaySolves + todayFails)) * 100) : 0
     },
     totals: {
       views: totalViews,
@@ -100,14 +100,14 @@ export function buildMetrics(events: DentleEvent[], subscribers: Subscriber[], d
       solves: totalSolves,
       fails: totalFails,
       subscribers: subscribers.length,
-      solveRate: totalStarts ? Math.round((totalSolves / totalStarts) * 100) : 0,
+      solveRate: (totalSolves + totalFails) ? Math.round((totalSolves / (totalSolves + totalFails)) * 100) : 0,
       subscribeRate: totalViews ? Math.round((rollingSubscriptions / totalViews) * 100) : 0
     },
     daily,
     boards: Object.values(boards)
       .map((board) => ({
         ...board,
-        solveRate: board.starts ? Math.round((board.solves / board.starts) * 100) : 0,
+        solveRate: (board.solves + board.fails) ? Math.round((board.solves / (board.solves + board.fails)) * 100) : 0,
         averageSolveAttempts: board.solves ? Number((board.totalSolveAttempts / board.solves).toFixed(1)) : 0
       }))
       .sort((a, b) => b.starts - a.starts),

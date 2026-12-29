@@ -149,6 +149,130 @@ function maxValue(values: number[]) {
   return Math.max(1, ...values);
 }
 
+function ToothIcon() {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d="M10.4 3.8c2.1 0 3.5 1.1 5.6 1.1s3.5-1.1 5.6-1.1c3.9 0 6.5 3.2 6 7.6-.3 2.6-1.4 4.6-2.5 6.5-1 1.8-1.4 3.7-1.8 5.8-.5 2.6-1.3 5.5-3.3 5.5-1.5 0-1.9-2.2-2.4-4.6-.4-1.9-.7-3.4-1.6-3.4s-1.2 1.5-1.6 3.4c-.5 2.4-.9 4.6-2.4 4.6-2 0-2.8-2.9-3.3-5.5-.4-2.1-.8-4-1.8-5.8-1.1-1.9-2.2-3.9-2.5-6.5-.5-4.4 2.1-7.6 6-7.6Z" />
+    </svg>
+  );
+}
+const sections = ["Overview", "Growth", "Players", "Case review", "Boards", "Subscribers", "Settings"] as const;
+type Section = typeof sections[number];
+const icons = [
+  "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  "M3 3v18h18 M6 15l5-6 4 3 6-8 M16 4h5v5",
+  "M15 21v-2a6 6 0 0 0-12 0v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4a4 4 0 0 1 0 7 M17 14q5 1 5 7",
+  "M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0",
+  "M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M7 14h3 M14 14h3 M7 17h3",
+  "M2 5h20v14H2z M2 6l10 8L22 6",
+  "M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10 M9 4h4v4H9z M14 10h4v4h-4z M6 16h4v4H6z",
+  "M4 11a8 8 0 0 1 14-5l2 3m0-5v5h-5 M20 13a8 8 0 0 1-14 5l-2-3m0 5v-5h5",
+  "M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5",
+  "M14 3h7v7m0-7L10 14m0-10H4v16h16v-6",
+  "M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"
+];
+function Glyph({n}:{n:number}) {
+  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[n]}/></svg>;
+}
+function WeekWheel({days}:{days:NonNullable<Metrics["daily"]>}) {
+  const [series, choose] = useState<"views"|"guesses"|"solves">("guesses");
+  const [focus, select] = useState<number | null>(null);
+  const values = days.map(day => day[series]);
+  const max = Math.max(1,...values);
+  const step = 2*Math.PI/7;
+  function point(a:number,r:number) { return [192+Math.cos(a)*r,174+Math.sin(a)*r]; }
+  return <section className="box weekWheel">
+    <div className="cap"><h2>Weekly activity</h2><span>7 days · UTC</span></div>
+    <div className="series">{(["views","guesses","solves"] as const).map(s=><button key={s} aria-pressed={s===series} onClick={()=>choose(s)}>{s}</button>)}</div>
+    <svg viewBox="0 0 384 350" role="group" aria-label={"Daily "+series}>
+      {[1,2,3,4,5,6].map(i=><circle key={i} cx="192" cy="174" r={34+16*i} stroke="#43464a" strokeDasharray="2 3" fill="none"/>)}
+      {days.map((day,i)=>{
+        const a=i*step-Math.PI/2, b=a-step/2+.016, e=a+step/2-.016;
+        const radius=34+96*values[i]/max;
+        const [x,y]=point(a,153);
+        const [x2,y2]=point(b,130);
+        const date=new Date(day.day+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"});
+        return <g key={day.day} tabIndex={0} role="button" aria-label={day.day+" "+values[i]+" "+series}
+          onMouseEnter={()=>select(i)} onMouseLeave={()=>select(null)} onFocus={()=>select(i)} onBlur={()=>select(null)}
+          onClick={()=>select(i)} onKeyDown={ev=>{if(ev.key==="Enter"||ev.key===" ")select(i)}}>
+          <title>{day.day} · {values[i]} {series}</title>
+          <line x1="192" y1="174" x2={x2} y2={y2} stroke="#484b4d"/>
+          <path d={"M"+point(b,34)+" L"+point(b,130)+" A130 130 0 0 1 "+point(e,130)+" L"+point(e,34)+" A34 34 0 0 0 "+point(b,34)+"Z"} fill="#9bea9b" opacity=".055"/>
+          {values[i]>0 && <path d={"M"+point(b,34)+" L"+point(b,radius)+" A"+radius+" "+radius+" 0 0 1 "+point(e,radius)+" L"+point(e,34)+" A34 34 0 0 0 "+point(b,34)+"Z"} fill="#99ec99" opacity={focus===i?1:focus!==null ? .36 : .57+.4*values[i]/max}/>}
+          <text x={x} y={y-2} textAnchor="middle" fontSize="12" fill="#bfc2c7">{date}</text>
+          <text x={x} y={y+13} textAnchor="middle" fontSize="13" fontWeight="600" fill="#fafafa">{values[i]}</text>
+        </g>
+      })}
+      <circle cx="192" cy="174" r="32" fill="#191a1c" stroke="#45474b"/>
+      <text x="192" y="178" fontSize="18" textAnchor="middle" fill="white">{focus===null?values.reduce((a,b)=>a+b,0):values[focus]}</text>
+      <text x="192" y="191" fontSize="9" textAnchor="middle" fill="#b6b9c0">{focus===null?"TOTAL":days[focus]?.day.slice(5)}</text>
+    </svg>
+  </section>;
+}
+
+function Overview({m,go}:{m: Metrics;go:(s:Section)=>void}) {
+  const g=m.growth, t=m.totals, reports=m.caseReports?.queue||[], recent=m.recentGuesses||[];
+  const finished=(t?.solves||0)+(t?.fails||0);
+  const pct=(n:number,total:number)=>total?Math.round(100*n/total)+"%":"—";
+  const boards=m.dailyCases?.find(row=>row.publish_date===m.today?.day && row.status==="published");
+  const [showBoards,toggle]=useState(false);
+  return <div className="deskGrid">
+    <div className="deskCol">
+      <section className="box">
+        <div className="identity"><span className="toothBadge"><ToothIcon/></span><div><h2>Dentle</h2><span>dentle.sebrium.com</span></div></div>
+        <div className="cap"><span>Today’s board</span><b className="tag">{boards?boards.cases.length+" live":"Check status"}</b></div>
+        <div className="cap"><span>Subscribers</span><strong>{t?.subscribers}</strong></div>
+        <button className="jump" onClick={()=>go("Boards")}>Manage boards <span>↗</span></button>
+      </section>
+      <section className="box">
+        <div className="cap"><h2>Players</h2><span>30 days</span></div>
+        {g ? <>
+          <div className="big">{g.players}<small>finishers</small></div>
+          <div className="splitBar"><i style={{width:g.players?pct(g.newPlayers,g.players):"0"}}/></div>
+          <div className="cap"><span><i className="dot"/>New</span>{g.newPlayers}</div>
+          <div className="cap"><span><i className="dot blue"/>Previously active</span>{g.players-g.newPlayers}</div>
+        </>:<p>Player data unavailable</p>}
+      </section>
+      <section className="box grow">
+        <div className="cap"><h2>Discovery</h2><span>30 days</span></div>
+        {g?.channels.slice(0,4).map(c=><div key={c.channel} className="cap"><span>{c.channel}</span><strong>{c.visitors}</strong></div>)}
+        {!g?.channels.length && <p>No visits recorded</p>}
+        <button className="jump" onClick={()=>go("Growth")}>View all sources <span>→</span></button>
+      </section>
+    </div>
+    <div className="deskCol">
+      <section className="box">
+        <div className="cap"><h2>Cases solved</h2><span>7 days</span></div>
+        <div className="cap"><span>{t?.solves} of {finished} completed cases</span><strong>{pct(t?.solves||0,finished)}</strong></div>
+        <div className="segments">{Array.from({length:20},(_,i)=><i key={i} style={{background:finished && i<Math.round(20*(t?.solves||0)/finished)?"var(--green)":"#383a3e"}}/>)}</div>
+      </section>
+      <WeekWheel days={m.daily||[]}/>
+      <section className="box">
+        <div className="cap"><h2>Repeat play</h2><span>30 days</span></div>
+        {g && <div className="miniStats">{[["Cases finished",g.games],["Played again",pct(g.multi,g.players)],["Multiple days",pct(g.returning,g.players)]].map(([name,value])=><div key={name}><span>{name}</span><strong>{value}</strong></div>)}</div>}
+      </section>
+    </div>
+    <div className="deskCol">
+      <section className="box">
+        <div className="series"><button aria-pressed={!showBoards} onClick={()=>toggle(false)}>Review ({reports.length})</button><button aria-pressed={showBoards} onClick={()=>toggle(true)}>Today’s cases</button></div>
+        {showBoards ? boards?.cases.map(c=><div key={c.id} className="feed"><strong>{c.title}</strong><span>{c.mode}</span></div>)||<p>No published board today.</p> :
+          reports.length?reports.slice(0,3).map(r=><button key={r.caseId} className="feed" onClick={()=>go("Case review")}>
+            <strong>{String(r.snapshot.title||r.caseId)}</strong>
+            <span>{r.reports[0]?.reason.replaceAll("_"," ")||"Case report"}</span>
+            <small><i className="dot amber"/>{r.status==="needs_review"?"Needs review":"Pending"} · {r.boardDate}</small>
+          </button>):<p>{m.caseReports?.available?"No cases waiting for review.":"Review queue unavailable."}</p>}
+        <button className="jump" onClick={()=>go(showBoards?"Boards":"Case review")}>{showBoards?"Manage boards":"View full queue"} <span>→</span></button>
+      </section>
+      <section className="box grow">
+        <div className="cap"><h2>Latest activity</h2><span>UTC</span></div>
+        {recent.slice(0,4).map(row=><div className="activity" key={row.id}>
+          <b className={row.isCorrect?"hit":""}>{row.isCorrect?"✓":"↻"}</b><div><strong>{row.board}</strong><span>{row.isCorrect?"Solved":"Missed"} · Try {row.attempt}</span></div><time>{row.created_at.slice(5,10)}<br/>{row.created_at.slice(11,16)}</time></div>)}
+        {!recent.length&&<p>No guesses this week.</p>}
+        <button className="jump" onClick={()=>go("Players")}>Player activity <span>→</span></button>
+      </section>
+    </div>
+  </div>;
+}
 export default function Admin() {
   const [adminKey, setAdminKey] = useState("");
   const [metrics, setMetrics] = useState<Metrics | null>(null);
@@ -326,40 +450,56 @@ export default function Admin() {
     setMessage("");
   }
 
+  const [section, setSection] = useState<Section>("Overview");
+  const [query, setQuery] = useState("");
+  const destinations: [Section,string][] = [
+    ["Overview","Dashboard"],["Growth","Retention and traffic sources"],["Growth","Board performance"],
+    ["Players","Recent guesses and devices"],["Case review","Flagged reports"],["Boards","Publish a daily case"],
+    ["Subscribers","Email list"],["Settings","Automation and cron"]
+  ];
+  const matches = destinations.filter(pair=>pair.join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  function go(next:Section) {
+    setSection(next);
+    setQuery("");
+    setMessage("");
+    window.scrollTo(0,0);
+  }
   return (
     <>
       <Head>
-        <title>Dentle Admin</title>
+        <title>{section} · Dentle Admin</title>
+        <meta name="robots" content="noindex,nofollow" />
       </Head>
-      <main className="adminShell">
-        <header className="adminHeader">
-          <div>
-            <p className="eyebrow">Dentle Admin</p>
-            <h1>Daily Boards and Growth</h1>
-          </div>
-          <a className="ghostAction adminHome" href="/">Player site</a>
+      <main className={metrics?.connected?"console access":"console locked"}>
+        {metrics?.connected && <nav className="rail" aria-label="Dashboard sections">
+          <a href="/" className="railBrand" aria-label="Dentle player site"><ToothIcon/></a>
+          {sections.map((s,i)=><button key={s} title={s} aria-label={s} aria-current={section===s?"page":undefined} onClick={()=>go(s)}><Glyph n={i}/><span>{s}</span></button>)}
+          <button title="Switch key" aria-label="Switch key" onClick={()=>{go("Overview");switchAdminKey();}}><Glyph n={8}/><span>Lock</span></button>
+        </nav>}
+        <header className="deskHead">
+          <h1>{metrics?.connected?(section==="Overview"?"Dashboard":section):"Dentle Admin"}</h1>
+          {metrics?.connected && <>
+            <div className="findTool" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node)) setQuery("");}}>
+              <Glyph n={10}/><input aria-label="Search dashboard" placeholder="Search dashboard" value={query} onChange={ev=>setQuery(ev.target.value)} onKeyDown={ev=>{if(ev.key==="Escape")setQuery(""); if(ev.key==="Enter" && matches.length)go(matches[0][0]);}}/>
+              {query.trim() && <div>{matches.map(([s,label])=><button key={label} onClick={()=>go(s)}>{s} · {label}</button>)}{!matches.length && <p>No matching sections</p>}</div>}
+            </div>
+            <button className="tool" title="Refresh dashboard" aria-label="Refresh dashboard" disabled={loading} onClick={()=>loadMetrics(adminKey,{announce:true,action:"refresh"})}><Glyph n={7}/></button>
+          </>}
+          <a className="tool" href="/" title="Player site" aria-label="Player site"><Glyph n={9}/></a>
         </header>
-
-        {metrics?.connected ? (
-          <section className="adminLogin activeSession">
-            <strong>Admin unlocked</strong>
-            <button className="ghostAction compact" type="button" onClick={switchAdminKey}>Switch key</button>
-          </section>
-        ) : (
+        {!metrics?.connected &&
           <section className="adminLogin">
             <input
               value={adminKey}
               onChange={(event) => setAdminKey(event.target.value)}
-              placeholder="Admin password"
+              placeholder="Admin password" aria-label="Admin password" onKeyDown={e=>{if(e.key==="Enter" && !loading)loadMetrics();}}
               type="password"
             />
             <button className={`primaryAction actionFeedback${activeAction === "login" ? " isLoading" : ""}`} type="button" onClick={() => loadMetrics()} disabled={loading || !adminKey}>
               {loading ? "Loading" : "Open admin"}
             </button>
           </section>
-        )}
-
-        {message && <div className="adminNotice" key={message}>{message}</div>}
+}        {message && <div className="adminNotice" key={message}>{message}</div>}
 
         {metrics?.connected === false && (
           <section className="adminPanel">
@@ -373,6 +513,64 @@ export default function Admin() {
 
         {metrics?.connected && metrics.totals && (
           <div className={justUpdated ? "adminData justUpdated" : "adminData"}>
+            {section==="Overview" && <Overview m={metrics} go={go} />}
+            {section==="Growth" && <>
+            {metrics.growth ? <GrowthPanel data={metrics.growth} /> : <p>Growth metrics unavailable. Refresh to retry.</p>}
+            <section className="adminGrid">
+              <article className="adminPanel widePanel">
+                <div className="panelHeader">
+                  <h2>Last 7 days</h2>
+                  <button className={`ghostAction compact actionFeedback${activeAction === "refresh" ? " isLoading" : ""}`} type="button" onClick={() => loadMetrics(adminKey, { announce: true, action: "refresh" })} disabled={loading}>
+                    {activeAction === "refresh" ? "Refreshing" : "Refresh"}
+                  </button>
+                </div>
+                <div className="dailyChart">
+                  {(metrics.daily || []).map((day) => (
+                    <div className="dayBars" key={day.day}>
+                      <div className="barTrack">
+                        <span style={{ height: `${(day.views / dailyMax) * 100}%` }}><b>{day.views}</b></span>
+                      </div>
+                      <div className="barTrack users">
+                        <span style={{ height: `${(day.users / dailyMax) * 100}%` }}><b>{day.users}</b></span>
+                      </div>
+                      <div className="barTrack guesses">
+                        <span style={{ height: `${(day.guesses / dailyMax) * 100}%` }}>
+                          {day.guesses > 0 && <b>{day.guesses}</b>}
+                        </span>
+                      </div>
+                      <div className="barTrack solves">
+                        <span style={{ height: `${(day.solves / dailyMax) * 100}%` }}><b>{day.solves}</b></span>
+                      </div>
+                      <small>{day.day.slice(5)}</small>
+                    </div>
+                  ))}
+                </div>
+                <div className="chartLegend">
+                  <span><i /> views</span>
+                  <span><i /> users</span>
+                  <span><i /> guesses</span>
+                  <span><i /> solves</span>
+                </div>
+              </article>
+
+              <article className="adminPanel">
+                <h2>Board performance</h2>
+                <div className="boardBars">
+                  {(metrics.boards || []).map((board) => (
+                    <div key={board.board}>
+                      <div>
+                        <strong>{board.board}</strong>
+                        <span>{board.solveRate}% solved</span>
+                      </div>
+                      <i style={{ width: `${(board.starts / boardMax) * 100}%` }} />
+                      <small>{board.starts} starts / {board.guesses} guesses / {board.fails} fails / {board.averageSolveAttempts || "-"} avg tries</small>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            </section>
+</>}
+            {section==="Players" && <>
             <section className="metricGrid">
               <article><span>Today&apos;s views</span><strong>{metrics.today?.views || 0}</strong></article>
               <article><span>Today&apos;s users</span><strong>{metrics.today?.users || 0}</strong></article>
@@ -382,13 +580,11 @@ export default function Admin() {
               <article><span>Today&apos;s solves</span><strong>{metrics.today?.solves || 0}</strong></article>
               <article><span>Total subscribers</span><strong>{metrics.totals.subscribers}</strong></article>
             </section>
-
-            {metrics.growth ? <GrowthPanel data={metrics.growth} /> : <p>Growth metrics unavailable. Refresh to retry.</p>}
             <section className="adminPanel cloudPlayersPanel">
               <div className="panelHeader">
                 <div>
                   <p className="eyebrow">Supabase players</p>
-                  <h2>Cloud Player Activity</h2>
+                  <h2>Player activity</h2>
                 </div>
                 <button
                   className={`ghostAction compact actionFeedback${activeAction === "refresh" ? " isLoading" : ""}`}
@@ -486,49 +682,32 @@ export default function Admin() {
                 </div>
               )}
             </section>
-
-            <section className="adminGrid">
-              <article className="adminPanel">
-                <h2>Operations</h2>
-                <div className="statusGrid">
-                  <div><span>Today</span><strong>{todayCase ? `${todayCase.cases.length} boards live` : "Fallback active"}</strong></div>
-                  <div><span>Daily cron</span><strong>{metrics.cronConfigured ? "Configured" : "Missing secret"}</strong></div>
-                  <div><span>Claude</span><strong>{metrics.aiConfigured ? "Ready" : "Missing key"}</strong></div>
-                  <div><span>Diagnosis bank</span><strong>{metrics.diagnosisRotation?.bankSize || 0}</strong></div>
-                  <div><span>Fresh answers</span><strong>{metrics.diagnosisRotation?.availableAnswers.length || 0}</strong></div>
-                  <div><span>7-day solve rate</span><strong>{metrics.totals.solveRate}%</strong></div>
-                  <div><span>7-day subscribe rate</span><strong>{metrics.totals.subscribeRate}%</strong></div>
-                </div>
-              </article>
-
-              <article className="adminPanel">
-                <h2>Publish date</h2>
-                <div className="dateControl">
-                  <input value={publishDate} onChange={(event) => setPublishDate(event.target.value)} type="date" />
-                  <button className="ghostAction compact" type="button" onClick={() => setPublishDate(new Date().toISOString().slice(0, 10))}>Today</button>
-                </div>
-              </article>
-            </section>
-
             <section className="adminPanel">
               <div className="panelHeader">
-                <div>
-                  <p className="eyebrow">Answer rotation</p>
-                  <h2>Diagnosis Pool</h2>
+                <h2>Recent guesses</h2>
+                <button className={`ghostAction compact actionFeedback${activeAction === "refresh" ? " isLoading" : ""}`} type="button" onClick={() => loadMetrics(adminKey, { announce: true, action: "refresh" })} disabled={loading}>
+                  {activeAction === "refresh" ? "Refreshing" : "Refresh"}
+                </button>
+              </div>
+              {(metrics.recentGuesses || []).length ? (
+                <div className="guessList">
+                  {(metrics.recentGuesses || []).map((guess) => (
+                    <div key={guess.id}>
+                      <strong>{guess.guess || "No guess text"}</strong>
+                      <span>{guess.player}</span>
+                      <span>{guess.board}</span>
+                      <span>Try {guess.attempt || "-"}</span>
+                      <span className={guess.isCorrect ? "correct" : "miss"}>{guess.isCorrect ? "Correct" : "Miss"}</span>
+                      <time>{new Date(guess.created_at).toLocaleString()}</time>
+                    </div>
+                  ))}
                 </div>
-                <strong>{metrics.diagnosisRotation?.availableAnswers.length || 0} fresh</strong>
-              </div>
-              <p>
-                Dentle excludes the latest {metrics.diagnosisRotation?.recentLimit || 60} unique published diagnoses.
-                Older answers return automatically only after they leave the recent rotation.
-              </p>
-              <div className="rotationSummary">
-                <div><span>Approved diagnoses</span><strong>{metrics.diagnosisRotation?.bankSize || 0}</strong></div>
-                <div><span>Recently blocked</span><strong>{metrics.diagnosisRotation?.recentAnswers.length || 0}</strong></div>
-                <div><span>Available now</span><strong>{metrics.diagnosisRotation?.availableAnswers.length || 0}</strong></div>
-              </div>
+              ) : (
+                <p>No guess text has been captured yet. New guesses will appear here.</p>
+              )}
             </section>
-
+</>}
+            {section==="Case review" && (
             <section className="adminPanel moderationPanel">
               <div className="panelHeader">
                 <div>
@@ -619,87 +798,30 @@ export default function Admin() {
                 </details>
               )}
             </section>
-
+)}
+            {section==="Boards" && <>
             <section className="adminGrid">
-              <article className="adminPanel widePanel">
-                <div className="panelHeader">
-                  <h2>Last 7 days</h2>
-                  <button className={`ghostAction compact actionFeedback${activeAction === "refresh" ? " isLoading" : ""}`} type="button" onClick={() => loadMetrics(adminKey, { announce: true, action: "refresh" })} disabled={loading}>
-                    {activeAction === "refresh" ? "Refreshing" : "Refresh"}
-                  </button>
-                </div>
-                <div className="dailyChart">
-                  {(metrics.daily || []).map((day) => (
-                    <div className="dayBars" key={day.day}>
-                      <div className="barTrack">
-                        <span style={{ height: `${(day.views / dailyMax) * 100}%` }}><b>{day.views}</b></span>
-                      </div>
-                      <div className="barTrack users">
-                        <span style={{ height: `${(day.users / dailyMax) * 100}%` }}><b>{day.users}</b></span>
-                      </div>
-                      <div className="barTrack guesses">
-                        <span style={{ height: `${(day.guesses / dailyMax) * 100}%` }}>
-                          {day.guesses > 0 && <b>{day.guesses}</b>}
-                        </span>
-                      </div>
-                      <div className="barTrack solves">
-                        <span style={{ height: `${(day.solves / dailyMax) * 100}%` }}><b>{day.solves}</b></span>
-                      </div>
-                      <small>{day.day.slice(5)}</small>
-                    </div>
-                  ))}
-                </div>
-                <div className="chartLegend">
-                  <span><i /> views</span>
-                  <span><i /> users</span>
-                  <span><i /> guesses</span>
-                  <span><i /> solves</span>
+              <article className="adminPanel">
+                <h2>Operations</h2>
+                <div className="statusGrid">
+                  <div><span>Today</span><strong>{todayCase ? `${todayCase.cases.length} boards live` : "Fallback active"}</strong></div>
+                  <div><span>Daily cron</span><strong>{metrics.cronConfigured ? "Configured" : "Missing secret"}</strong></div>
+                  <div><span>Claude</span><strong>{metrics.aiConfigured ? "Ready" : "Missing key"}</strong></div>
+                  <div><span>Diagnosis bank</span><strong>{metrics.diagnosisRotation?.bankSize || 0}</strong></div>
+                  <div><span>Fresh answers</span><strong>{metrics.diagnosisRotation?.availableAnswers.length || 0}</strong></div>
+                  <div><span>7-day solve rate</span><strong>{metrics.totals.solveRate}%</strong></div>
+                  <div><span>7-day subscribe rate</span><strong>{metrics.totals.subscribeRate}%</strong></div>
                 </div>
               </article>
 
               <article className="adminPanel">
-                <h2>Board performance</h2>
-                <div className="boardBars">
-                  {(metrics.boards || []).map((board) => (
-                    <div key={board.board}>
-                      <div>
-                        <strong>{board.board}</strong>
-                        <span>{board.solveRate}% solved</span>
-                      </div>
-                      <i style={{ width: `${(board.starts / boardMax) * 100}%` }} />
-                      <small>{board.starts} starts / {board.guesses} guesses / {board.fails} fails / {board.averageSolveAttempts || "-"} avg tries</small>
-                    </div>
-                  ))}
+                <h2>Publish date</h2>
+                <div className="dateControl">
+                  <input value={publishDate} onChange={(event) => setPublishDate(event.target.value)} type="date" />
+                  <button className="ghostAction compact" type="button" onClick={() => setPublishDate(new Date().toISOString().slice(0, 10))}>Today</button>
                 </div>
               </article>
             </section>
-
-            <section className="adminPanel">
-              <div className="panelHeader">
-                <h2>Recent guesses</h2>
-                <button className={`ghostAction compact actionFeedback${activeAction === "refresh" ? " isLoading" : ""}`} type="button" onClick={() => loadMetrics(adminKey, { announce: true, action: "refresh" })} disabled={loading}>
-                  {activeAction === "refresh" ? "Refreshing" : "Refresh"}
-                </button>
-              </div>
-              {(metrics.recentGuesses || []).length ? (
-                <div className="guessList">
-                  {(metrics.recentGuesses || []).map((guess) => (
-                    <div key={guess.id}>
-                      <strong>{guess.guess || "No guess text"}</strong>
-                      <span>{guess.player}</span>
-                      <span>{guess.board}</span>
-                      <span>Try {guess.attempt || "-"}</span>
-                      <span className={guess.isCorrect ? "correct" : "miss"}>{guess.isCorrect ? "Correct" : "Miss"}</span>
-                      <time>{new Date(guess.created_at).toLocaleString()}</time>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p>No guess text has been captured yet. New guesses will appear here.</p>
-              )}
-            </section>
-
-            <section className="adminGrid">
               <article className="adminPanel">
                 <h2>Daily question control</h2>
                 <p>Publish reviewed boards, generate a selected date with Claude, or run the same daily publisher used by cron.</p>
@@ -715,12 +837,62 @@ export default function Admin() {
                   </button>
                 </div>
               </article>
-
+            {todayCase && (
+              <section className="adminPanel">
+                <h2>Today&apos;s board preview</h2>
+                <div className="casePreviewGrid">
+                  {todayCase.cases.map((dentalCase) => (
+                    <article key={dentalCase.id}>
+                      <span>{dentalCase.mode}</span>
+                      <strong>{dentalCase.title}</strong>
+                      <p>{dentalCase.answer}</p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+            <section className="adminPanel">
+              <div className="panelHeader">
+                <div>
+                  <p className="eyebrow">Answer rotation</p>
+                  <h2>Diagnosis Pool</h2>
+                </div>
+                <strong>{metrics.diagnosisRotation?.availableAnswers.length || 0} fresh</strong>
+              </div>
+              <p>
+                Dentle excludes the latest {metrics.diagnosisRotation?.recentLimit || 60} unique published diagnoses.
+                Older answers return automatically only after they leave the recent rotation.
+              </p>
+              <div className="rotationSummary">
+                <div><span>Approved diagnoses</span><strong>{metrics.diagnosisRotation?.bankSize || 0}</strong></div>
+                <div><span>Recently blocked</span><strong>{metrics.diagnosisRotation?.recentAnswers.length || 0}</strong></div>
+                <div><span>Available now</span><strong>{metrics.diagnosisRotation?.availableAnswers.length || 0}</strong></div>
+              </div>
+            </section>
+            <section className="adminPanel">
+              <div className="panelHeader">
+                <h2>Published days</h2>
+                <button className={`ghostAction compact actionFeedback${activeAction === "refresh" ? " isLoading" : ""}`} type="button" onClick={() => loadMetrics(adminKey, { announce: true, action: "refresh" })} disabled={loading}>
+                  {activeAction === "refresh" ? "Refreshing" : "Refresh"}
+                </button>
+              </div>
+              <div className="publishedList">
+                {(metrics.dailyCases || []).map((day) => (
+                  <div key={day.id}>
+                    <strong>{day.publish_date}</strong>
+                    <span>{day.source}</span>
+                    <span>{day.cases.length} boards</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+</>}
+            {section==="Subscribers" && (
               <article className="adminPanel">
                 <div className="panelHeader">
-                  <h2>Subscribers</h2>
+                  <h2>Latest subscribers</h2>
                   <button className="ghostAction compact actionFeedback" type="button" onClick={copySubscriberEmails} disabled={!subscriberEmails}>
-                    {activeAction === "copy" ? "Copied" : "Copy emails"}
+                    {activeAction === "copy" ? "Copied" : "Copy recent emails"}
                   </button>
                 </div>
                 {(metrics.latestSubscribers || []).length ? (
@@ -736,8 +908,8 @@ export default function Admin() {
                   <p>No subscribers yet.</p>
                 )}
               </article>
-            </section>
-
+)}
+            {section==="Settings" && (
             <section className="adminGrid">
               <article className="adminPanel">
                 <h2>Cron &amp; Automation Status</h2>
@@ -776,39 +948,7 @@ export default function Admin() {
                 </div>
               </article>
             </section>
-
-            <section className="adminPanel">
-              <div className="panelHeader">
-                <h2>Published days</h2>
-                <button className={`ghostAction compact actionFeedback${activeAction === "refresh" ? " isLoading" : ""}`} type="button" onClick={() => loadMetrics(adminKey, { announce: true, action: "refresh" })} disabled={loading}>
-                  {activeAction === "refresh" ? "Refreshing" : "Refresh"}
-                </button>
-              </div>
-              <div className="publishedList">
-                {(metrics.dailyCases || []).map((day) => (
-                  <div key={day.id}>
-                    <strong>{day.publish_date}</strong>
-                    <span>{day.source}</span>
-                    <span>{day.cases.length} boards</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {todayCase && (
-              <section className="adminPanel">
-                <h2>Today&apos;s board preview</h2>
-                <div className="casePreviewGrid">
-                  {todayCase.cases.map((dentalCase) => (
-                    <article key={dentalCase.id}>
-                      <span>{dentalCase.mode}</span>
-                      <strong>{dentalCase.title}</strong>
-                      <p>{dentalCase.answer}</p>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            )}
+)}
           </div>
         )}
       </main>

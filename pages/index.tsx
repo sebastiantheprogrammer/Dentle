@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { discovery, experience, sourceForVisit } from "../lib/growth";
-import Head from "next/head";
+import SearchHead from "../components/SearchHead";
 import type { DentalCase } from "../lib/cases";
 import { cases } from "../lib/cases";
 import { diagnoses, normalizeTerm, scoreTerm } from "../lib/diagnoses";
@@ -550,10 +550,7 @@ export default function Home() {
 
   return (
     <>
-      <Head>
-        <title>Dentle | Daily Dental Diagnosis Game</title>
-        <meta name="description" content="Practice dental diagnosis with five daily cases. Use clues to solve each case in six guesses, then review the explanation and other possible diagnoses." />
-      </Head>
+      <SearchHead path="/" title="Dentle – Wordle for Dentists | Daily Dental Diagnosis Game" description="Play Dentle, a free Wordle-style dental game for dentists and dental students. Pick a daily case, uncover clues and guess the diagnosis in six tries."/>
       <main className="screen">
         <header className="appHeader">
           <a className="brand" href="#" aria-label="Dentle home" onClick={(event) => { event.preventDefault(); setStep("intro"); }}>
@@ -592,7 +589,7 @@ export default function Home() {
             </article>
           </div>
 
-          <button className="primaryAction" type="button" onClick={() => setStep("board")}>Next</button>
+          <button className="primaryAction" type="button" onClick={() => setStep("board")}>Play today’s cases</button>
         </section>
       )}
 
@@ -760,6 +757,19 @@ export default function Home() {
           </div>
         </section>
       )}
+      {step === "intro" && <section className="learnMore" aria-labelledby="about-dentle">
+        <h2 id="about-dentle">Looking for a Wordle for dentists?</h2>
+        <p>Dentle is a free daily dental diagnosis game for dental students, dentists and anyone curious about dentistry. Instead of guessing letters, you work through a patient scenario. Each missed diagnosis reveals another clue.</p>
+        <div className="learnLinks">
+          <a href="/how-to-play"><strong>How to play Dentle →</strong><span>Choose a board, enter a guess and read your results.</span></a>
+          <a href="/dental-student-practice"><strong>Practice with a study partner →</strong><span>Compare diagnoses and discuss the clue that changed your mind.</span></a>
+        </div>
+        <h3>Can I play more than one case a day?</h3>
+        <p>Yes. Choose another board to try a different case. Each board gives you six guesses. You can play without creating an account.</p>
+        <h3>Can I send a case without giving away the answer?</h3>
+        <p>After finishing, use “Copy challenge without spoilers” to send your score and a link. Open the link the same day to play the same board.</p>
+        <p className="disclaimer">Dentle is an independent educational game. It is unaffiliated with Wordle and The New York Times. Cases are for practice only. For personal dental concerns, contact a dental professional.</p>
+      </section>}
       </main>
       {subscribeOpen && (
         <div className="modalOverlay" role="presentation">
