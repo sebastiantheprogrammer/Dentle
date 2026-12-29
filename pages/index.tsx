@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { discovery, experience, sourceForVisit } from "../lib/growth";
 import Head from "next/head";
 import type { DentalCase } from "../lib/cases";
 import { cases } from "../lib/cases";
@@ -94,7 +95,8 @@ function visitorId() {
 function trackEvent(eventType: string, dentalCase?: DentalCase, extra: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
 
-  fetch("/api/events", {
+  return fetch("/api/events", {
+    keepalive: true,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -105,7 +107,7 @@ function trackEvent(eventType: string, dentalCase?: DentalCase, extra: Record<st
       boardCategory: dentalCase?.category,
       ...extra
     })
-  }).catch(() => {});
+  }).then(async response => response.ok && (await response.json()).tracked === true).catch(() => false);
 }
 
 function dateBefore(date: string) {
@@ -156,8 +158,64 @@ function normalizePlayerStats(value: Partial<PlayerStats>): PlayerStats {
   };
 }
 
+function ResultTools({ board, score, position, day }: { board: DentalCase; score: string; position: number; day: string }) {
+  const [message, setMessage] = useState("");
+  const [question, setQuestion] = useState(2);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    try { setQuestion(Number(localStorage.getItem("dentle_poll_v1")) || 0); }
+    catch { setQuestion(0); }
+  }, []);
+
+  async function copyChallenge() {
+    const link = new URL("/", window.location.origin);
+    link.searchParams.set("utm_source", "challenge");
+    link.searchParams.set("case", String(position));
+    link.searchParams.set("day", day);
+    const challenge = "Dentle · " + day + " · " + score + "/6\nCan you solve today’s case? " + link.href;
+    try {
+      await navigator.clipboard.writeText(challenge);
+      setMessage("Challenge copied. Paste it into your group chat.");
+      trackEvent("challenge_copy", board);
+    } catch { setMessage(challenge); }
+  }
+
+  async function answerPoll(answer: string) {
+    setSaving(true);
+    setFailed(false);
+    try {
+      const saved = await trackEvent(question === 0 ? "discovery_answer" : "experience_answer", board, { metadata: { answer } });
+      if (!saved) throw new Error();
+      setQuestion(question + 1);
+      try { localStorage.setItem("dentle_poll_v1", String(question + 1)); } catch {}
+    } catch { setFailed(true); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <div className="resultTools">
+      <button className="ghostAction compact" type="button" onClick={copyChallenge}>Copy challenge without spoilers</button>
+      <p role="status">{message}</p>
+      {question < 2 && (
+        <div role="group" aria-label="Optional player survey">
+          <p>{question === 0 ? "How did you find Dentle?" : "What brought you here today?"} (optional)</p>
+          <div className="pollActions">
+            {(question === 0 ? discovery : experience).map(choice =>
+              <button type="button" className="ghostAction compact" disabled={saving} key={choice} onClick={() => answerPoll(choice)}>{choice}</button>
+            )}
+          </div>
+          {failed && <p role="alert">We couldn’t save your answer. Please try again.</p>}
+        </div>
+      )}
+      <p><a href="mailto:hello@sebrium.com?subject=Dentle%20feedback&amp;body=I%20tried%20Dentle%20because%20...%0AThe%20part%20that%20helped%20or%20confused%20me%20was%20...%0AI%20am%20open%20to%20a%20short%20follow-up%20by%20email%20(yes%2Fno)%3A%20">Tell us about your last game by email</a>. Please leave out patient details.</p>
+    </div>
+  );
+}
+
 export default function Home() {
   const [step, setStep] = useState<Step>("intro");
+  const [boardDay, setBoardDay] = useState("");
   const [dailyCases, setDailyCases] = useState<DentalCase[]>(cases);
   const [selectedId, setSelectedId] = useState(cases[0].id);
   const [guess, setGuess] = useState("");
@@ -223,7 +281,12 @@ export default function Home() {
         const data = await response.json();
         if (!cancelled && Array.isArray(data.cases) && data.cases.length) {
           setDailyCases(data.cases);
-          setSelectedId(data.cases[0].id);
+          setBoardDay(data.seed);
+          const params = new URLSearchParams(window.location.search);
+          const position = Number(params.get("case"));
+          const match = params.get("day") === data.seed && Number.isInteger(position) && position > 0 && data.cases[position - 1];
+          setSelectedId(match ? match.id : data.cases[0].id);
+          if (match) setStep("play");
           resetGame();
         }
       } catch {
@@ -239,7 +302,9 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    trackEvent("page_view");
+    trackEvent("page_view", undefined, { metadata: {
+      source: sourceForVisit(window.location.search, document.referrer, window.location.hostname)
+    } });
   }, []);
 
   useEffect(() => {
@@ -486,8 +551,8 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>Dentle</title>
-        <meta name="description" content="A daily dental diagnosis game inspired by Wordle." />
+        <title>Dentle | Daily Dental Diagnosis Game</title>
+        <meta name="description" content="Practice dental diagnosis with five daily cases. Use clues to solve each case in six guesses, then review the explanation and other possible diagnoses." />
       </Head>
       <main className="screen">
         <header className="appHeader">
@@ -643,6 +708,7 @@ export default function Home() {
                   <div className="chips">
                     {selectedCase.differentials.map((term) => <span key={term}>{term}</span>)}
                   </div>
+                  <ResultTools day={boardDay || new Date().toISOString().slice(0, 10)} position={dailyCases.indexOf(selectedCase) + 1} board={selectedCase} score={solved ? String(attempts.length) : "X"} />
                   {solved && (
                     <button className="primaryAction resultSubscribe" type="button" onClick={openSubscribe}>
                       Remind me tomorrow
@@ -703,7 +769,7 @@ export default function Home() {
             <h2 id="subscribe-title">Get the full clinical explanation emailed to you.</h2>
             <p>We&apos;ll send this case breakdown now, plus one quick reminder when tomorrow&apos;s diagnosis board is live.</p>
             {subscribeState === "saved" ? (
-              <div className="subscribeSuccess">You&apos;re on the list. Check your inbox for the case explanation.</div>
+              <div className="subscribeSuccess">You&apos;re on the list. Check your inbox for the case explanation. <a href="mailto:hello@sebrium.com?subject=Dentle%20player%20interview&amp;body=I%20am%20interested%20in%20a%20short%20email%20interview%20about%20Dentle.">Volunteer for a short email interview</a>.</div>
             ) : (
               <div className="subscribeForm">
                 <input

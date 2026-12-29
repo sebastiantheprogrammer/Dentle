@@ -272,7 +272,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Case moderation is optional until its additive migration is run.
     }
 
+    const growth = await supabaseRest("rpc/dentle_growth_30d", { method: "POST", body: "{}" }).catch(() => null);
     res.status(200).json({
+      growth,
       connected: true,
       cronConfigured: !!process.env.CRON_SECRET,
       aiConfigured: !!process.env.ANTHROPIC_API_KEY,

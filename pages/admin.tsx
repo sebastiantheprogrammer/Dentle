@@ -7,7 +7,55 @@ type AnalyticsBucket = {
   count: number;
 };
 
+type Growth = {
+  players: number; multi: number; returning: number; games: number; newPlayers: number;
+  day1: [number,number]; day7: [number,number]; copies: number;
+  channels: { channel: string; visitors: number; finishers: number }[];
+  feedback: { topic: string; answer: string; votes: number }[];
+};
+
+function GrowthPanel({ data }: { data: Growth }) {
+  function ratio([count, total]: [number, number]) {
+    return total ? count + " of " + total + " (" + Math.round(count / total * 100) + "%)" : "No eligible players yet";
+  }
+  return (
+    <section className="adminPanel growthPanel">
+      <p className="eyebrow">Last 30 days</p>
+      <h2>Discovery and repeat play</h2>
+      <div className="growthColumns">
+        <div>
+          <h3>Completed cases</h3>
+          <p>{data.games} results from {data.players} players. {data.newPlayers} recorded their first result.</p>
+          <dl>
+            <div><dt>Two or more cases</dt><dd>{ratio([data.multi,data.players])}</dd></div>
+            <div><dt>Two or more days</dt><dd>{ratio([data.returning,data.players])}</dd></div>
+            <div><dt>Back on day 1</dt><dd>{ratio(data.day1)}</dd></div>
+            <div><dt>Back on day 7</dt><dd>{ratio(data.day7)}</dd></div>
+          </dl>
+          <p>Day 1 and day 7 count new players who finished a case exactly that many days later. Only complete New York days count.</p>
+        </div>
+        <div>
+          <h3>First visit in this period</h3>
+          <table><thead><tr><th>Source</th><th>Visitors</th><th>Finished</th></tr></thead>
+            <tbody>{data.channels.map(row => <tr key={row.channel}><td>{row.channel}</td><td>{row.visitors}</td><td>{row.finishers}</td></tr>)}</tbody>
+          </table>
+          <p>Unique browsers with a page view and how many later sent a completion event. Older visits lack source data. {data.copies} visitors copied a challenge.</p>
+        </div>
+        <div>
+          <h3>Player feedback</h3>
+          {["discovery_answer","experience_answer"].map(topic => {
+            const rows = data.feedback.filter(row => row.topic === topic);
+            return <div key={topic}><p>{topic === "discovery_answer" ? "How they found Dentle" : "Why they played"}</p>
+              {rows.length ? <dl>{rows.map(row => <div key={row.answer}><dt>{row.answer}</dt><dd>{row.votes}</dd></div>)}</dl> : <small>Waiting for responses</small>}</div>;
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 type Metrics = {
+  growth?: Growth | null;
   connected: boolean;
   cronConfigured?: boolean;
   aiConfigured?: boolean;
@@ -335,6 +383,7 @@ export default function Admin() {
               <article><span>Total subscribers</span><strong>{metrics.totals.subscribers}</strong></article>
             </section>
 
+            {metrics.growth ? <GrowthPanel data={metrics.growth} /> : <p>Growth metrics unavailable. Refresh to retry.</p>}
             <section className="adminPanel cloudPlayersPanel">
               <div className="panelHeader">
                 <div>

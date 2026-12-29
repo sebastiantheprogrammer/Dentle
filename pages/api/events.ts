@@ -3,6 +3,8 @@ import { rateLimit } from "../../lib/rateLimit";
 import { requestAnalytics } from "../../lib/requestAnalytics";
 import { getSupabaseStatus, supabaseRest } from "../../lib/supabaseRest";
 
+import { channels, discovery, experience } from "../../lib/growth";
+
 const allowedEvents = new Set([
   "page_view",
   "board_select",
@@ -11,12 +13,15 @@ const allowedEvents = new Set([
   "board_failed",
   "subscribe_prompt_view",
   "subscribe_prompt_dismiss",
-  "subscribe_submit"
+  "subscribe_submit", "challenge_copy", "discovery_answer", "experience_answer"
 ]);
 
-function eventMetadata(value: unknown) {
+function eventMetadata(value: unknown, eventType: string) {
   if (!value || typeof value !== "object") return {};
   const metadata = value as Record<string, unknown>;
+  const options = eventType === "discovery_answer" ? discovery : eventType === "experience_answer" ? experience : [];
+  if (typeof metadata.answer === "string" && options.includes(metadata.answer)) return { answer: metadata.answer };
+  if (eventType === "page_view" && typeof metadata.source === "string" && channels.includes(metadata.source)) return { source: metadata.source };
   return {
     ...(typeof metadata.guess_text === "string" ? { guess_text: metadata.guess_text.slice(0, 120) } : {})
   };
@@ -48,7 +53,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const clientMetadata = eventMetadata(req.body?.metadata);
+    const clientMetadata = eventMetadata(req.body?.metadata, eventType);
+    if (eventType.endsWith("_answer") && !("answer" in clientMetadata)) {
+      res.status(400).json({ tracked: false });
+      return;
+    }
     await supabaseRest("dentle_events", {
       method: "POST",
       headers: { Prefer: "return=minimal" },
