@@ -1,3 +1,4 @@
+import {deliver} from "./mailTracking";
 type CaseExplanationEmail = {
   to: string;
   caseTitle: string;
@@ -16,16 +17,7 @@ function escapeHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-function fromAddress() {
-  return process.env.RESEND_FROM_EMAIL || "Dentle <dentle@updates.sebrium.com>";
-}
-
-export function resendConfigured() {
-  return Boolean(process.env.RESEND_API_KEY);
-}
-
-export async function sendCaseExplanationEmail(details: CaseExplanationEmail) {
-  if (!resendConfigured()) return { sent: false };
+export async function sendCaseExplanationEmail(details: CaseExplanationEmail,id:string,key:string) {
 
   const differentials = details.differentials.length
     ? details.differentials.map((item) => `
@@ -51,21 +43,10 @@ export async function sendCaseExplanationEmail(details: CaseExplanationEmail) {
     "",
     `Differentials: ${details.differentials.join(", ") || "No differentials listed."}`,
     "",
-    "Play tomorrow's case: https://dentle.sebrium.com"
+    "This is the educational game explanation you requested."
   ].join("\n");
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      from: fromAddress(),
-      to: [details.to],
-      subject: `Dentle explanation: ${details.answer}`,
-      text,
-      html: `
+  return deliver(id,"explanation",key,{to:details.to,subject:"Dentle explanation: "+details.caseTitle,text,html:`
         <style>
           @import url('https://fonts.googleapis.com/css2?family=Story+Script&display=swap');
         </style>
@@ -81,7 +62,7 @@ export async function sendCaseExplanationEmail(details: CaseExplanationEmail) {
                           <td style="vertical-align: middle;">
                             <table role="presentation" cellspacing="0" cellpadding="0">
                               <tr>
-                                <td style="width: 48px; height: 48px; border-radius: 14px; background: #078978; color: #ffffff; text-align: center; font-size: 28px; font-weight: 900; line-height: 48px;">D</td>
+                                <td style="width: 48px; height: 48px; border-radius: 14px; background: #078978; color: #ffffff; text-align: center; font-size: 28px; font-weight: 900; line-height: 48px;"><img width="44" height="44" src="https://dentle.sebrium.com/dentle.svg" alt="D"/></td>
                                 <td style="padding-left: 12px; color: #10211f; font-family: 'Story Script', Arial, Helvetica, sans-serif; font-size: 30px; font-weight: 900; letter-spacing: 0;">Dentle</td>
                               </tr>
                             </table>
@@ -96,7 +77,7 @@ export async function sendCaseExplanationEmail(details: CaseExplanationEmail) {
                       <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                         <tr>
                           <td style="padding: 34px 30px 26px; font-family: 'Story Script', Arial, Helvetica, sans-serif;">
-                            <p style="margin: 0 0 10px; color: #078978; font-size: 13px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase;">Dentle.org</p>
+                            <p style="margin: 0 0 10px; color: #078978; font-size: 13px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase;">Dentle</p>
                             <h1 style="margin: 0; color: #10211f; font-family: 'Story Script', Arial, Helvetica, sans-serif; font-size: 36px; line-height: 1.05; font-weight: 900; letter-spacing: 0;">${escapeHtml(details.caseTitle)}</h1>
                             <p style="margin: 18px 0 0; color: #596864; font-size: 18px; line-height: 1.5;">Here is the full clinical explanation from today&apos;s case.</p>
                           </td>
@@ -147,7 +128,7 @@ export async function sendCaseExplanationEmail(details: CaseExplanationEmail) {
                         </tr>
                         <tr>
                           <td style="padding: 0 30px 34px; font-family: Arial, Helvetica, sans-serif;">
-                            <a href="https://dentle.sebrium.com" style="display: block; padding: 17px 22px; border-radius: 14px; background: #078978; color: #ffffff; font-size: 18px; font-weight: 900; text-align: center; text-decoration: none;">Play tomorrow&apos;s Dentle</a>
+                            <p style="color:#596864">For educational practice only. This game explanation is not personal dental advice.</p>
                           </td>
                         </tr>
                       </table>
@@ -164,13 +145,5 @@ export async function sendCaseExplanationEmail(details: CaseExplanationEmail) {
           </table>
         </div>
       `
-    })
   });
-
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(`Resend failed: ${response.status} ${message}`);
-  }
-
-  return { sent: true };
 }

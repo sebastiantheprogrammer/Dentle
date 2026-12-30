@@ -3,6 +3,15 @@
     {
       "path": "/api/cron/daily",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/weekly",
+      "schedule": "0 15 * * 1"
     }
-  ]
+  ],
+  "functions": {
+    "pages/api/cron/weekly.ts": {
+      "maxDuration": 300
+    }
+  }
 }

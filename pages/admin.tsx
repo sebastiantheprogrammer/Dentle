@@ -1,3 +1,4 @@
+import MailDesk from "../components/MailDesk";
 import { useEffect, useMemo, useState } from "react";
 import PlayerGlobe from "../components/PlayerGlobe";
 import Head from "next/head";
@@ -317,6 +318,7 @@ export default function Admin() {
     const saved = window.localStorage.getItem("dentle_admin_key") || "";
     setAdminKey(saved);
     if (saved) loadMetrics(saved);
+    if(window.location.hash==="#globe")setSection("Globe");else if(window.location.hash==="#email")setSection("Subscribers");
   }, []);
 
   async function loadMetrics(
@@ -477,11 +479,12 @@ export default function Admin() {
   const destinations: [Section,string][] = [
     ["Overview","Dashboard"],["Globe","Live map and locations"],["Growth","Retention and traffic sources"],["Growth","Board performance"],
     ["Players","Recent guesses and devices"],["Case review","Flagged reports"],["Boards","Publish a daily case"],
-    ["Subscribers","Email list"],["Settings","Automation and cron"]
+    ["Subscribers","Email campaigns, history and weekly challenges"],["Settings","Automation and cron"]
   ];
   const matches = destinations.filter(pair=>pair.join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   function go(next:Section) {
     setSection(next);
+    window.history.replaceState(null,"",next==="Globe"?"#globe":next==="Subscribers"?"#email":window.location.pathname);
     setQuery("");
     setMessage("");
     window.scrollTo(0,0);
@@ -876,28 +879,7 @@ export default function Admin() {
               </div>
             </section>
 </>}
-            {section==="Subscribers" && (
-              <article className="adminPanel">
-                <div className="panelHeader">
-                  <h2>Subscribers ({metrics.totals.subscribers})</h2>
-                  <button className="ghostAction compact actionFeedback" type="button" onClick={copySubscriberEmails} disabled={!subscriberEmails}>
-                    {activeAction === "copy" ? "Copied" : "Copy all emails"}
-                  </button>
-                </div>
-                {(metrics.latestSubscribers || []).length ? (
-                  <div className="subscriberList">
-                    {(metrics.latestSubscribers || []).map((subscriber) => (
-                      <div key={subscriber.id}>
-                        <strong>{subscriber.email}</strong>
-                        <span>{new Date(subscriber.created_at).toLocaleDateString()}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p>No subscribers yet.</p>
-                )}
-              </article>
-)}
+            {section==="Subscribers" && <><div><button className="ghostAction compact" onClick={copySubscriberEmails} disabled={!subscriberEmails}>{activeAction==="copy"?"Copied":"Copy all emails"}</button></div><MailDesk adminKey={adminKey} people={metrics.latestSubscribers||[]}/></>}
             {section==="Settings" && (
             <section className="adminGrid">
               <article className="adminPanel">

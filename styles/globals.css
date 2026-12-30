@@ -2025,3 +2025,5 @@ body:has(.console) .siteFooter{display:none}
 .geoLocations button[aria-pressed=true],.geoLocations button:hover,.geoNav button:hover,.mailDesk button:hover{background:#244434;color:#acffbc}
 .globeDeck small{color:#96a6b1}
 @media(max-width:780px){.geoSpace{grid-template-columns:1fr}.geoScene canvas{height:410px}.geoLocations>div{max-height:250px}.geoNav button{padding:8px}.geoStats span:last-child{margin:0}}
+
+.mailDesk{display:grid;gap:14px;min-width:0}.mailDesk summary{cursor:pointer;color:#a2edaa;font-size:17px}.mailDesk input,.mailDesk textarea,.mailPerson button{display:block;width:100%;margin-bottom:10px;text-align:left}.mailDesk textarea{resize:vertical}.mailDesk .cap,.mailDesk .miniStats{display:flex;flex-wrap:wrap;gap:8px}.mailPerson strong{overflow-wrap:anywhere;min-width:0}.mailPerson span{font-size:12px;color:#bfcbc9}.mailPerson article{border-left:2px solid var(--green);padding:6px 15px;margin:8px 0 15px}.mailExample{background:#f7f5ef;color:#103d32;padding:20px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}.mailDesk button{overflow-wrap:anywhere}

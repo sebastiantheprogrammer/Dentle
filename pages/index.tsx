@@ -457,7 +457,7 @@ export default function Home() {
     setGuess("");
     setSuggestionsOpen(false);
     setApiSuggestions([]);
-    if (nextAttempts.length === 4) promptForEmailAfterFourthGuess();
+
 
     if (nextAttempts.length >= 6) {
       trackEvent("board_failed", selectedCase, { attemptNumber: nextAttempts.length });
@@ -482,15 +482,11 @@ export default function Home() {
           boardId: selectedCase.id,
           boardMode: selectedCase.mode,
           boardCategory: selectedCase.category,
-          caseTitle: selectedCase.title,
-          casePrompt: selectedCase.prompt,
-          caseAnswer: selectedCase.answer,
-          caseExplanation: selectedCase.explanation,
-          caseDifferentials: selectedCase.differentials
+          boardDate: boardDay || new Date().toISOString().slice(0,10)
         })
       });
       const data = await response.json();
-      if (!response.ok || !data.subscribed) throw new Error(data.error || "Subscription failed");
+      if (!response.ok || !data.subscribed || !data.explanationEmailSent) throw new Error(data.error || "Subscription failed");
       window.localStorage.setItem("dentle_subscribed", "true");
       setSubscribeState("saved");
     } catch (error) {
@@ -708,7 +704,7 @@ export default function Home() {
                   <ResultTools day={boardDay || new Date().toISOString().slice(0, 10)} position={dailyCases.indexOf(selectedCase) + 1} board={selectedCase} score={solved ? String(attempts.length) : "X"} />
                   {solved && (
                     <button className="primaryAction resultSubscribe" type="button" onClick={openSubscribe}>
-                      Remind me tomorrow
+                      Email this explanation
                     </button>
                   )}
                   <button className="ghostAction" type="button" onClick={resetGame}>Play again</button>
@@ -777,9 +773,9 @@ export default function Home() {
             <button className="modalClose" type="button" onClick={dismissSubscribe} aria-label="Close">x</button>
             <p className="eyebrow">You solved it</p>
             <h2 id="subscribe-title">Get the full clinical explanation emailed to you.</h2>
-            <p>We&apos;ll send this case breakdown now, plus one quick reminder when tomorrow&apos;s diagnosis board is live.</p>
+            <p>You’ll get this case only. Use the link in that email to opt in to weekly study challenges or updates.</p>
             {subscribeState === "saved" ? (
-              <div className="subscribeSuccess">You&apos;re on the list. Check your inbox for the case explanation. <a href="mailto:hello@sebrium.com?subject=Dentle%20player%20interview&amp;body=I%20am%20interested%20in%20a%20short%20email%20interview%20about%20Dentle.">Volunteer for a short email interview</a>.</div>
+              <div className="subscribeSuccess">Your request was accepted. Check your inbox for the explanation and optional weekly challenges. <a href="mailto:hello@sebrium.com?subject=Dentle%20player%20interview&amp;body=I%20am%20interested%20in%20a%20short%20email%20interview%20about%20Dentle.">Volunteer for a short email interview</a>.</div>
             ) : (
               <div className="subscribeForm">
                 <input

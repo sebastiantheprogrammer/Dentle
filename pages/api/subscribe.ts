@@ -1,3 +1,5 @@
+import {cases,type DentalCase} from "../../lib/cases";
+import {change} from "../../lib/mailTracking";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { rateLimit } from "../../lib/rateLimit";
 import { requestAnalytics } from "../../lib/requestAnalytics";
@@ -6,16 +8,6 @@ import { getSupabaseStatus, supabaseRest } from "../../lib/supabaseRest";
 
 function normalizeEmail(value: unknown) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
-}
-
-function textField(value: unknown, fallback = "") {
-  return typeof value === "string" ? value.trim().slice(0, 500) : fallback;
-}
-
-function textList(value: unknown) {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string").map((item) => item.trim().slice(0, 120)).slice(0, 5)
-    : [];
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -43,54 +35,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return;
   }
 
-  try {
-    await supabaseRest("dentle_subscribers?on_conflict=email", {
-      method: "POST",
-      headers: {
-        Prefer: "resolution=merge-duplicates,return=minimal"
-      },
-      body: JSON.stringify({
-        email,
-        visitor_id: typeof req.body?.visitorId === "string" ? req.body.visitorId.slice(0, 80) : null,
-        source: "correct_popup",
-        notify_daily: true
-      })
-    });
-
-    await supabaseRest("dentle_events", {
-      method: "POST",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({
-        visitor_id: typeof req.body?.visitorId === "string" ? req.body.visitorId.slice(0, 80) : null,
-        event_type: "subscribe_submit",
-        board_id: typeof req.body?.boardId === "string" ? req.body.boardId.slice(0, 120) : null,
-        board_mode: typeof req.body?.boardMode === "string" ? req.body.boardMode.slice(0, 120) : null,
-        board_category: typeof req.body?.boardCategory === "string" ? req.body.boardCategory.slice(0, 120) : null,
-        metadata: {
-          email_domain: email.split("@")[1] || "",
-          analytics: requestAnalytics(req)
-        }
-      })
-    });
-
-    let explanationEmailSent = false;
-    try {
-      const emailResult = await sendCaseExplanationEmail({
-        to: email,
-        caseTitle: textField(req.body?.caseTitle, "Dentle diagnosis case"),
-        prompt: textField(req.body?.casePrompt),
-        answer: textField(req.body?.caseAnswer),
-        explanation: textField(req.body?.caseExplanation),
-        differentials: textList(req.body?.caseDifferentials)
-      });
-      explanationEmailSent = emailResult.sent;
-    } catch (error) {
-      console.error(error);
-    }
-
-    res.status(200).json({ subscribed: true, explanationEmailSent });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ subscribed: false, error: "Subscription failed." });
-  }
+  try{
+    const day=new Date().toISOString().slice(0,10);
+    const requested=req.body?.boardDate||day;
+    const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
+    if(requested!==day&&requested!==yesterday)return res.status(400).json({error:"Refresh to get today's cases."});
+    const [published]=await supabaseRest<{cases:DentalCase[]}[]>("dentle_daily_cases?select=cases&status=eq.published&publish_date=eq."+requested+"&limit=1");
+    const board=[...(published?.cases||[]),...cases].find(b=>b.id===req.body.boardId);
+    if(!board)return res.status(400).json({error:"Case unavailable. Refresh and try again."});
+    const blocked=await supabaseRest<unknown[]>("dentle_case_moderation?select=status&case_id=eq."+encodeURIComponent(board.id)+"&status=eq.needs_review");
+    if(blocked.length)return res.status(409).json({error:"This case is under review."});
+    const visitor_id=typeof req.body?.visitorId==="string"?req.body.visitorId.slice(0,80):null;
+    const [subscriber]=await supabaseRest<{id:string}[]>("dentle_subscribers?on_conflict=email&select=id",change("POST",{email,visitor_id,source:"case_request",notify_daily:false},"resolution=merge-duplicates,return=representation"));
+    const id=subscriber.id;
+    await supabaseRest("dentle_mail_preferences?on_conflict=subscriber_id",change("POST",{subscriber_id:id},"resolution=ignore-duplicates,return=minimal"));
+    await supabaseRest("dentle_events",change("POST",{visitor_id,event_type:"subscribe_submit",board_id:board.id,board_mode:board.mode,board_category:board.category,metadata:{email_domain:email.split("@")[1],analytics:requestAnalytics(req)}}));
+    const result=await sendCaseExplanationEmail({to:email,caseTitle:board.title,prompt:board.prompt,answer:board.answer,explanation:board.explanation,differentials:board.differentials||[]},id,["case",id,requested,board.id,Math.floor(Date.now()/300000)].join(":"));
+    if(result!=="accepted")return res.status(result==="duplicate"?429:502).json({error:result==="duplicate"?"A request was already made. Check your inbox or wait five minutes.":"Email delivery could not be confirmed. Try again later."});
+    return res.json({subscribed:true,explanationEmailSent:true});
+  }catch{return res.status(503).json({error:"We couldn’t confirm your email request. Please check your inbox before trying again."})}
 }
