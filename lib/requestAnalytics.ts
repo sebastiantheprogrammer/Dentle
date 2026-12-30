@@ -56,8 +56,11 @@ export function requestAnalytics(req: NextApiRequest) {
   const city = clean(firstHeader(req, ["x-vercel-ip-city"]), 80);
   const timezone = clean(firstHeader(req, ["x-vercel-ip-timezone"]), 80);
 
+  const lat=firstHeader(req,["x-vercel-ip-latitude"]),lng=firstHeader(req,["x-vercel-ip-longitude"]);
+  const coords=lat && lng && Math.abs(+lat)<=90 && Math.abs(+lng)<=180 ? {lat:Math.round(+lat*2)/2,lng:Math.round(+lng*2)/2}:{};
   return {
     location: {
+      ...coords,
       country,
       region: region || "Unknown",
       city: city || "Unknown",

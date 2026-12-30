@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PlayerGlobe from "../components/PlayerGlobe";
 import Head from "next/head";
 import { cases } from "../lib/cases";
 
@@ -179,7 +180,7 @@ function ToothIcon() {
     </svg>
   );
 }
-const sections = ["Overview", "Growth", "Players", "Case review", "Boards", "Subscribers", "Settings"] as const;
+const sections = ["Overview", "Growth", "Players", "Case review", "Boards", "Subscribers", "Settings", "Globe"] as const;
 type Section = typeof sections[number];
 const icons = [
   "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -260,7 +261,7 @@ function Overview({m,go}:{m: Metrics;go:(s:Section)=>void}) {
         <div className="cap"><h2>Discovery</h2><span>30 days</span></div>
         {g?.channels.slice(0,4).map(c=><div key={c.channel} className="cap"><span>{c.channel}</span><strong>{c.visitors}</strong></div>)}
         {!g?.channels.length && <p>No visits recorded</p>}
-        <button className="jump" onClick={()=>go("Growth")}>View all sources <span>→</span></button>
+        <button className="jump" onClick={()=>go("Growth")}>View all sources <span>→</span></button><button className="jump" onClick={()=>go("Globe")}>Explore player globe <span>↗</span></button>
       </section>
     </div>
     <div className="deskCol">
@@ -474,7 +475,7 @@ export default function Admin() {
   const [section, setSection] = useState<Section>("Overview");
   const [query, setQuery] = useState("");
   const destinations: [Section,string][] = [
-    ["Overview","Dashboard"],["Growth","Retention and traffic sources"],["Growth","Board performance"],
+    ["Overview","Dashboard"],["Globe","Live map and locations"],["Growth","Retention and traffic sources"],["Growth","Board performance"],
     ["Players","Recent guesses and devices"],["Case review","Flagged reports"],["Boards","Publish a daily case"],
     ["Subscribers","Email list"],["Settings","Automation and cron"]
   ];
@@ -494,7 +495,7 @@ export default function Admin() {
       <main className={metrics?.connected?"console access":"console locked"}>
         {metrics?.connected && <nav className="rail" aria-label="Dashboard sections">
           <a href="/" className="railBrand" aria-label="Dentle player site"><ToothIcon/></a>
-          {sections.map((s,i)=><button key={s} title={s} aria-label={s} aria-current={section===s?"page":undefined} onClick={()=>go(s)}><Glyph n={i}/><span>{s}</span></button>)}
+          {sections.map((s,i)=><button key={s} title={s} aria-label={s} aria-current={section===s?"page":undefined} onClick={()=>go(s)}>{s==="Globe"?<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>:<Glyph n={i}/>}<span>{s}</span></button>)}
           <button title="Switch key" aria-label="Switch key" onClick={()=>{go("Overview");switchAdminKey();}}><Glyph n={8}/><span>Lock</span></button>
         </nav>}
         <header className="deskHead">
@@ -534,6 +535,7 @@ export default function Admin() {
 
         {metrics?.connected && metrics.totals && (
           <div className={justUpdated ? "adminData justUpdated" : "adminData"}>
+            {section==="Globe" && <PlayerGlobe adminKey={adminKey}/>}
             {section==="Overview" && <Overview m={metrics} go={go} />}
             {section==="Growth" && <>
             {metrics.growth ? <GrowthPanel data={metrics.growth} /> : <p>Growth metrics unavailable. Refresh to retry.</p>}

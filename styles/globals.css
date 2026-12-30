@@ -2007,3 +2007,21 @@ body:has(.console) .siteFooter{display:none}
 .scoreExample{display:flex;gap:6px;margin:20px 0}
 .scoreExample span{display:grid;place-items:center;border-radius:7px;height:36px;width:36px;background:#e3e9e6}
 .scoreExample span:nth-child(-n+2){background:#fbd4cb}.scoreExample span:nth-child(3){background:var(--mint)}
+
+.console .globeDeck{background:#141b20}
+.geoStats,.geoNav{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.geoStats{color:#c4d5dc;margin:12px 0 20px}
+.geoStats span:last-child{margin-left:auto;font-size:12px}
+.geoSpace{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,24%);gap:18px}
+.geoScene{position:relative;min-width:0;border:1px solid #254045;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at center,#113238,#070f17 75%)}
+.geoScene canvas{display:block;width:100%;height:clamp(470px,68vh,780px);cursor:grab;touch-action:none}
+.geoScene canvas:active{cursor:grabbing}
+.geoNav,.geoTip{position:absolute;bottom:13px;left:13px;gap:6px}
+.geoTip{top:12px;bottom:auto;background:#11202bee;padding:8px 12px;border-radius:6px;pointer-events:none;font-size:13px}
+.geoNav button,.geoLocations input,.globeDeck select,.mailDesk :is(input,textarea,button){background:#222c33;border:1px solid #3a4853;border-radius:7px;color:#eff9f8;padding:9px 12px;font:inherit}
+.geoLocations input{width:100%;margin-bottom:8px}
+.geoLocations>div{max-height:calc(clamp(470px,68vh,780px) - 55px);overflow:auto}
+.geoLocations button{display:flex;gap:6px;justify-content:space-between;width:100%;padding:12px 8px;text-align:left;background:none;border:0;border-bottom:1px solid #313e45;color:#d7e8ee}
+.geoLocations button[aria-pressed=true],.geoLocations button:hover,.geoNav button:hover,.mailDesk button:hover{background:#244434;color:#acffbc}
+.globeDeck small{color:#96a6b1}
+@media(max-width:780px){.geoSpace{grid-template-columns:1fr}.geoScene canvas{height:410px}.geoLocations>div{max-height:250px}.geoNav button{padding:8px}.geoStats span:last-child{margin:0}}
